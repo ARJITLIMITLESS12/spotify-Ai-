@@ -1,0 +1,14 @@
+# Environment variables & secrets (NEVER commit these!)
+.env
+.cache
+.cache-*
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# macOS
+.DS_Store
