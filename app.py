@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import socket
 import time
 from pathlib import Path
 from typing import Any, Optional
@@ -19,6 +20,12 @@ load_dotenv(BASE_DIR / ".env")
 
 GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
 GEMINI_MODEL = (os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+
+APP_HOST = (os.getenv("HOST") or "127.0.0.1").strip() or "127.0.0.1"
+try:
+    APP_PORT = int((os.getenv("PORT") or "8000").strip())
+except ValueError:
+    APP_PORT = 8000
 
 SPOTIPY_CLIENT_ID = (os.getenv("SPOTIPY_CLIENT_ID") or "").strip()
 SPOTIPY_CLIENT_SECRET = (os.getenv("SPOTIPY_CLIENT_SECRET") or "").strip()
@@ -45,7 +52,7 @@ ALLOWED_ACTIONS = {
 }
 
 NO_DEVICE_MESSAGE = (
-    "Open Spotify on this laptop and play anything once, then try again"
+    "Open Spotify on your computer or phone and play anything once, then try again"
 )
 QUOTA_EXCEEDED_MESSAGE = (
     "Free Gemini limit reached, try again in a minute"
@@ -459,9 +466,22 @@ def chat():
         )
 
 
+def _get_lan_ip() -> Optional[str]:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            return s.getsockname()[0]
+    except OSError:
+        return None
+
+
 def print_startup_checks() -> None:
     print("\n=== Spotify AI ===")
-    print(f"Server URL   : http://127.0.0.1:8000")
+    print(f"Local URL    : http://127.0.0.1:{APP_PORT}")
+    if APP_HOST == "0.0.0.0":
+        lan_ip = _get_lan_ip()
+        if lan_ip:
+            print(f"Mobile URL   : http://{lan_ip}:{APP_PORT} (same Wi-Fi)")
     print(f"Gemini model : {GEMINI_MODEL}")
     if not is_gemini_configured():
         print(
@@ -480,4 +500,4 @@ def print_startup_checks() -> None:
 
 if __name__ == "__main__":
     print_startup_checks()
-    app.run(host="127.0.0.1", port=8000, debug=False)
+    app.run(host=APP_HOST, port=APP_PORT, debug=False)
